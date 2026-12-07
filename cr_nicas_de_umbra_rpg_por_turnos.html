@@ -1,0 +1,1737 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Crónicas de Umbra - RPG por Turnos</title>
+    <!-- Tailwind CSS para diseño responsivo y utilidades -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Cinzel para títulos de fantasía e Inter para lectura clara -->
+    <link
+        href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Inter:wght@400;500;600;700&display=swap"
+        rel="stylesheet">
+    <style>
+        /* Variables y estilos personalizados de Fantasía Oscura */
+        :root {
+            --bg-dark: #090a0f;
+            --panel-bg: rgba(20, 23, 34, 0.85);
+            --border-gold: #b48a4e;
+            --accent-crimson: #dc2626;
+            --accent-mana: #2563eb;
+            --accent-xp: #eab308;
+        }
+
+        body {
+            font-family: 'Inter', sans-serif;
+            background: radial-gradient(circle at top, #1b1e2e 0%, #090a0f 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+            overflow-x: hidden;
+            user-select: none;
+        }
+
+        .font-fantasy {
+            font-family: 'Cinzel', serif;
+        }
+
+        /* Tarjetas con estética gótica / medieval */
+        .gothic-panel {
+            background: var(--panel-bg);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(180, 138, 78, 0.35);
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+        }
+
+        .gothic-card-hover {
+            transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .gothic-card-hover:hover {
+            transform: translateY(-4px);
+            border-color: #eab308;
+            box-shadow: 0 15px 35px -5px rgba(234, 179, 8, 0.25);
+        }
+
+        /* Botones de acción con brillo y relieve */
+        .btn-rpg {
+            background: linear-gradient(180deg, #272b3f 0%, #161824 100%);
+            border: 1px solid rgba(180, 138, 78, 0.5);
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            transition: all 0.15s ease;
+        }
+
+        .btn-rpg:hover:not(:disabled) {
+            background: linear-gradient(180deg, #343952 0%, #1e2130 100%);
+            border-color: #f59e0b;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 12px rgba(245, 158, 11, 0.2);
+        }
+
+        .btn-rpg:active:not(:disabled) {
+            transform: translateY(1px);
+        }
+
+        .btn-rpg:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+            filter: grayscale(70%);
+        }
+
+        /* Barras de estado animadas */
+        .bar-fill {
+            transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+
+        /* Animaciones de combate */
+        @keyframes shake {
+
+            0%,
+            100% {
+                transform: translateX(0);
+            }
+
+            20% {
+                transform: translateX(-10px) rotate(-2deg);
+            }
+
+            40% {
+                transform: translateX(10px) rotate(2deg);
+            }
+
+            60% {
+                transform: translateX(-7px);
+            }
+
+            80% {
+                transform: translateX(7px);
+            }
+        }
+
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+
+        @keyframes attackRight {
+            0% {
+                transform: translateX(0);
+            }
+
+            40% {
+                transform: translateX(35px) scale(1.08);
+            }
+
+            100% {
+                transform: translateX(0);
+            }
+        }
+
+        .animate-attack-right {
+            animation: attackRight 0.35s ease-out;
+        }
+
+        @keyframes attackLeft {
+            0% {
+                transform: translateX(0);
+            }
+
+            40% {
+                transform: translateX(-35px) scale(1.08);
+            }
+
+            100% {
+                transform: translateX(0);
+            }
+        }
+
+        .animate-attack-left {
+            animation: attackLeft 0.35s ease-out;
+        }
+
+        @keyframes healGlow {
+            0% {
+                filter: drop-shadow(0 0 0px #22c55e);
+                transform: scale(1);
+            }
+
+            50% {
+                filter: drop-shadow(0 0 20px #22c55e);
+                transform: scale(1.06);
+            }
+
+            100% {
+                filter: drop-shadow(0 0 0px #22c55e);
+                transform: scale(1);
+            }
+        }
+
+        .animate-heal {
+            animation: healGlow 0.6s ease-out;
+        }
+
+        @keyframes floatUp {
+            0% {
+                opacity: 1;
+                transform: translate(-50%, 0) scale(0.8);
+            }
+
+            20% {
+                opacity: 1;
+                transform: translate(-50%, -15px) scale(1.15);
+            }
+
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -65px) scale(0.95);
+            }
+        }
+
+        .floating-number {
+            position: absolute;
+            left: 50%;
+            top: 20%;
+            pointer-events: none;
+            font-weight: 800;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.95);
+            animation: floatUp 1.1s forwards ease-out;
+            z-index: 40;
+        }
+
+        @keyframes pulseAura {
+
+            0%,
+            100% {
+                filter: drop-shadow(0 0 8px rgba(180, 138, 78, 0.25));
+            }
+
+            50% {
+                filter: drop-shadow(0 0 18px rgba(180, 138, 78, 0.55));
+            }
+        }
+
+        .avatar-aura {
+            animation: pulseAura 3s infinite ease-in-out;
+        }
+
+        /* Scrollbar personalizada para el registro de combate */
+        .combat-log::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .combat-log::-webkit-scrollbar-track {
+            background: rgba(15, 17, 26, 0.6);
+            border-radius: 4px;
+        }
+
+        .combat-log::-webkit-scrollbar-thumb {
+            background: rgba(180, 138, 78, 0.4);
+            border-radius: 4px;
+        }
+
+        .combat-log::-webkit-scrollbar-thumb:hover {
+            background: rgba(180, 138, 78, 0.7);
+        }
+    </style>
+</head>
+
+<body class="flex flex-col items-center justify-between p-3 sm:p-6">
+
+    <!-- ENCABEZADO GLOBAL -->
+    <header
+        class="w-full max-w-5xl flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-amber-900/40">
+        <div class="flex items-center gap-3">
+            <div
+                class="w-10 h-10 rounded-lg bg-amber-950/80 border border-amber-500/50 flex items-center justify-center shadow-lg">
+                <span class="text-2xl">⚔️</span>
+            </div>
+            <div>
+                <h1 class="font-fantasy text-xl sm:text-2xl font-extrabold tracking-wider text-amber-400 drop-shadow">
+                    CRÓNICAS DE UMBRA</h1>
+                <p class="text-xs text-slate-400">Las Tierras Malditas de Valdris</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+            <!-- Control de sonido sintetizado -->
+            <button id="btn-sound" onclick="toggleSound()"
+                class="btn-rpg px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-amber-200 flex items-center gap-1.5"
+                title="Activar/Silenciar efectos de sonido">
+                <span id="sound-icon">🔊</span>
+                <span class="hidden sm:inline" id="sound-label">Sonido: ON</span>
+            </button>
+            <!-- Botón de reinicio rápido -->
+            <button id="btn-restart-top" onclick="confirmReset()"
+                class="hidden btn-rpg px-3 py-2 rounded-lg text-xs sm:text-sm font-medium text-red-300 hover:text-red-200">
+                Reiniciar
+            </button>
+        </div>
+    </header>
+
+    <!-- PANTALLA 1: SELECCIÓN DE CLASE -->
+    <main id="screen-select" class="w-full max-w-5xl my-auto py-4">
+        <div class="text-center mb-8">
+            <span
+                class="inline-block px-3 py-1 rounded-full text-xs font-semibold tracking-widest uppercase bg-amber-950/60 text-amber-400 border border-amber-700/40 mb-3">
+                Elige tu destino
+            </span>
+            <h2 class="font-fantasy text-2xl sm:text-4xl font-bold text-slate-100 mb-2">Selecciona tu Héroe</h2>
+            <p class="text-sm sm:text-base text-slate-400 max-w-xl mx-auto">
+                Cinco guardianes corrompidos custodian la Ciudadela Oscura. Elige una clase, domina tus habilidades y
+                sobrevive hasta derrotar al Señor del Abismo.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-5 sm:gap-6">
+            <!-- Clase 1: Guerrero -->
+            <div onclick="startGame('warrior')"
+                class="gothic-panel gothic-card-hover rounded-2xl p-6 cursor-pointer flex flex-col justify-between relative overflow-hidden group">
+                <div class="absolute -right-6 -top-6 text-8xl opacity-5 group-hover:opacity-10 transition-opacity">🛡️
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <img src="img/anita.jpg" alt="Rubia"
+                            class="w-14 h-14 object-cover rounded-xl border border-amber-500/50">
+                        <span
+                            class="px-2.5 py-1 rounded-md text-xs font-bold bg-red-950/80 text-red-300 border border-red-700/40">Vanguardia</span>
+                    </div>
+                    <h3 class="font-fantasy text-2xl font-bold text-amber-400 mb-1">Guerrero</h3>
+                    <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                        Maestro de las armas pesadas y la resistencia física. Soporta castigos brutales y aplasta
+                        armaduras enemigas.
+                    </p>
+                    <div class="space-y-2 text-xs bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/80 mb-5">
+                        <div class="flex justify-between"><span class="text-slate-400">❤️ Salud (HP):</span><span
+                                class="font-bold text-emerald-400">150</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">💧 Maná (MP):</span><span
+                                class="font-bold text-blue-400">50</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">🗡️ Ataque:</span><span
+                                class="font-bold text-amber-300">20</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">🛡️ Defensa:</span><span
+                                class="font-bold text-slate-200">14</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">⚡ Velocidad:</span><span
+                                class="font-bold text-purple-300">10</span></div>
+                    </div>
+                    <div class="text-xs text-slate-300 space-y-1.5 mb-6">
+                        <p class="font-semibold text-amber-400/90">Habilidades de Clase:</p>
+                        <p>• <span class="text-white font-medium">Tajo Brutal:</span> Daño masivo perforante.</p>
+                        <p>• <span class="text-white font-medium">Grito de Guerra:</span> Aumenta tu Ataque y Defensa.
+                        </p>
+                    </div>
+                </div>
+                <button
+                    class="w-full py-3 rounded-xl font-fantasy font-bold text-sm tracking-wider bg-gradient-to-r from-amber-700 to-amber-600 text-white group-hover:from-amber-600 group-hover:to-amber-500 shadow-lg">
+                    JUGAR COMO GUERRERO
+                </button>
+            </div>
+
+            <!-- Clase 2: Mago -->
+            <div onclick="startGame('mage')"
+                class="gothic-panel gothic-card-hover rounded-2xl p-6 cursor-pointer flex flex-col justify-between relative overflow-hidden group">
+                <div class="absolute -right-6 -top-6 text-8xl opacity-5 group-hover:opacity-10 transition-opacity">🔮
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <img src="img/bellido.jpg" alt="Morena"
+                            class="w-14 h-14 object-cover rounded-xl border border-sky-500/50">
+                        <span
+                            class="px-2.5 py-1 rounded-md text-xs font-bold bg-blue-950/80 text-blue-300 border border-blue-700/40">Arcano</span>
+                    </div>
+                    <h3 class="font-fantasy text-2xl font-bold text-sky-400 mb-1">Mago</h3>
+                    <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                        Erudito de las artes prohibidas. Frágil cuerpo a cuerpo, pero capaz de desatar tormentas
+                        elementales devastadoras.
+                    </p>
+                    <div class="space-y-2 text-xs bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/80 mb-5">
+                        <div class="flex justify-between"><span class="text-slate-400">❤️ Salud (HP):</span><span
+                                class="font-bold text-emerald-400">100</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">💧 Maná (MP):</span><span
+                                class="font-bold text-blue-400">130</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">🗡️ Ataque:</span><span
+                                class="font-bold text-amber-300">26</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">🛡️ Defensa:</span><span
+                                class="font-bold text-slate-200">7</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">⚡ Velocidad:</span><span
+                                class="font-bold text-purple-300">13</span></div>
+                    </div>
+                    <div class="text-xs text-slate-300 space-y-1.5 mb-6">
+                        <p class="font-semibold text-sky-400/90">Habilidades de Clase:</p>
+                        <p>• <span class="text-white font-medium">Bola de Fuego:</span> Ignora defensa y quema.</p>
+                        <p>• <span class="text-white font-medium">Drenaje Arcano:</span> Roba vida y restaura salud.</p>
+                    </div>
+                </div>
+                <button
+                    class="w-full py-3 rounded-xl font-fantasy font-bold text-sm tracking-wider bg-gradient-to-r from-sky-700 to-blue-600 text-white group-hover:from-sky-600 group-hover:to-blue-500 shadow-lg">
+                    JUGAR COMO MAGO
+                </button>
+            </div>
+
+            <!-- Clase 3: Pícaro -->
+            <div onclick="startGame('rogue')"
+                class="gothic-panel gothic-card-hover rounded-2xl p-6 cursor-pointer flex flex-col justify-between relative overflow-hidden group">
+                <div class="absolute -right-6 -top-6 text-8xl opacity-5 group-hover:opacity-10 transition-opacity">🗡️
+                </div>
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <img src="img/anadearmas.jpg" alt="Milf"
+                            class="w-14 h-14 object-cover rounded-xl border border-emerald-500/50">
+                        <span
+                            class="px-2.5 py-1 rounded-md text-xs font-bold bg-emerald-950/80 text-emerald-300 border border-emerald-700/40">Asesino</span>
+                    </div>
+                    <h3 class="font-fantasy text-2xl font-bold text-emerald-400 mb-1">Pícaro</h3>
+                    <p class="text-xs text-slate-400 mb-4 leading-relaxed">
+                        Sombra letal que ataca primero. Su altísima velocidad le permite evadir golpes y asestar
+                        impactos críticos mortales.
+                    </p>
+                    <div class="space-y-2 text-xs bg-slate-950/60 p-3.5 rounded-xl border border-slate-800/80 mb-5">
+                        <div class="flex justify-between"><span class="text-slate-400">❤️ Salud (HP):</span><span
+                                class="font-bold text-emerald-400">120</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">💧 Maná (MP):</span><span
+                                class="font-bold text-blue-400">80</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">🗡️ Ataque:</span><span
+                                class="font-bold text-amber-300">22</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">🛡️ Defensa:</span><span
+                                class="font-bold text-slate-200">10</span></div>
+                        <div class="flex justify-between"><span class="text-slate-400">⚡ Velocidad:</span><span
+                                class="font-bold text-purple-300">19</span></div>
+                    </div>
+                    <div class="text-xs text-slate-300 space-y-1.5 mb-6">
+                        <p class="font-semibold text-emerald-400/90">Habilidades de Clase:</p>
+                        <p>• <span class="text-white font-medium">Puñalada Sombría:</span> Golpe crítico garantizado.
+                        </p>
+                        <p>• <span class="text-white font-medium">Veneno Letal:</span> Daña al enemigo cada turno.</p>
+                    </div>
+                </div>
+                <button
+                    class="w-full py-3 rounded-xl font-fantasy font-bold text-sm tracking-wider bg-gradient-to-r from-emerald-700 to-teal-600 text-white group-hover:from-emerald-600 group-hover:to-teal-500 shadow-lg">
+                    JUGAR COMO PÍCARO
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- PANTALLA 2: ARENA DE COMBATE -->
+    <main id="screen-battle" class="hidden w-full max-w-5xl flex-col gap-4 my-auto">
+
+        <!-- Barra de progreso de campaña / oleadas -->
+        <div class="gothic-panel rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2 text-xs sm:text-sm">
+                <span class="text-amber-400 font-bold font-fantasy">ETAPA <span id="stage-num">1</span>/5:</span>
+                <span id="stage-title" class="text-slate-300 font-medium">Bosque Susurrante</span>
+            </div>
+            <div class="flex items-center gap-1.5" id="stage-dots">
+                <!-- Puntos generados dinámicamente -->
+            </div>
+            <div class="text-xs text-slate-400">
+                Turno: <span id="turn-counter" class="text-amber-300 font-bold">1</span>
+            </div>
+        </div>
+
+        <!-- ESCENARIO DE BATALLA (HÉROE VS ENEMIGO) -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+
+            <!-- PANEL DEL JUGADOR -->
+            <div id="player-card" class="gothic-panel rounded-2xl p-4 sm:p-5 relative overflow-hidden">
+                <div class="flex items-start justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-3.5">
+                        <div id="player-avatar-box"
+                            class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-slate-900/90 border-2 border-amber-500/50 flex items-center justify-center overflow-hidden avatar-aura relative">
+                            <span id="player-icon" class="w-full h-full flex items-center justify-center">⚔️</span>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h2 id="player-name" class="font-fantasy text-lg sm:text-xl font-bold text-amber-400">
+                                    Guerrero</h2>
+                                <span
+                                    class="px-2 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold">
+                                    Nvl <span id="player-level">1</span>
+                                </span>
+                            </div>
+                            <!-- Estados activos del jugador -->
+                            <div id="player-statuses" class="flex flex-wrap gap-1 mt-1.5 min-h-[20px]"></div>
+                        </div>
+                    </div>
+
+                    <!-- Mini estadísticas -->
+                    <div
+                        class="grid grid-cols-3 gap-1.5 text-center bg-slate-950/70 p-2 rounded-xl border border-slate-800 text-xs">
+                        <div title="Ataque">
+                            <div class="text-slate-400 text-[10px]">ATQ</div>
+                            <div id="stat-atk" class="font-bold text-amber-300">20</div>
+                        </div>
+                        <div title="Defensa">
+                            <div class="text-slate-400 text-[10px]">DEF</div>
+                            <div id="stat-def" class="font-bold text-slate-200">14</div>
+                        </div>
+                        <div title="Velocidad">
+                            <div class="text-slate-400 text-[10px]">VEL</div>
+                            <div id="stat-spd" class="font-bold text-purple-300">10</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barras de Vida, Maná y Experiencia -->
+                <div class="space-y-2.5">
+                    <!-- HP -->
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1">
+                            <span class="text-emerald-400">❤️ SALUD (HP)</span>
+                            <span><span id="player-hp">150</span> / <span id="player-max-hp">150</span></span>
+                        </div>
+                        <div class="w-full h-3 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                            <div id="player-hp-bar"
+                                class="bar-fill h-full bg-gradient-to-r from-red-600 via-emerald-500 to-emerald-400 rounded-full"
+                                style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <!-- MP -->
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1">
+                            <span class="text-sky-400">💧 MANÁ (MP)</span>
+                            <span><span id="player-mp">50</span> / <span id="player-max-mp">50</span></span>
+                        </div>
+                        <div
+                            class="w-full h-2.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                            <div id="player-mp-bar"
+                                class="bar-fill h-full bg-gradient-to-r from-blue-700 to-sky-400 rounded-full"
+                                style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <!-- XP -->
+                    <div>
+                        <div class="flex justify-between text-[11px] text-slate-400 mb-0.5">
+                            <span>✨ EXPERIENCIA</span>
+                            <span><span id="player-xp">0</span> / <span id="player-next-xp">100</span> XP</span>
+                        </div>
+                        <div class="w-full h-1.5 bg-slate-950 rounded-full overflow-hidden">
+                            <div id="player-xp-bar" class="bar-fill h-full bg-amber-400 rounded-full" style="width: 0%">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- PANEL DEL ENEMIGO -->
+            <div id="enemy-card" class="gothic-panel rounded-2xl p-4 sm:p-5 relative overflow-hidden border-red-900/40">
+                <div class="flex items-start justify-between gap-3 mb-4">
+                    <div class="flex items-center gap-3.5">
+                        <div id="enemy-avatar-box"
+                            class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl bg-red-950/40 border-2 border-red-500/40 flex items-center justify-center overflow-hidden avatar-aura relative">
+                            <span id="enemy-icon" class="w-full h-full flex items-center justify-center">🐺</span>
+                        </div>
+                        <div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                <h2 id="enemy-name" class="font-fantasy text-lg sm:text-xl font-bold text-red-400">
+                                    Huargo Sombrío</h2>
+                                <span id="enemy-badge"
+                                    class="px-2 py-0.5 rounded bg-red-950 border border-red-700/50 text-red-300 text-xs font-bold">
+                                    Enemigo
+                                </span>
+                            </div>
+                            <p id="enemy-desc" class="text-xs text-slate-400 mt-0.5">Bestia hambrienta de las lindes del
+                                bosque.</p>
+                            <!-- Estados activos del enemigo -->
+                            <div id="enemy-statuses" class="flex flex-wrap gap-1 mt-1.5 min-h-[20px]"></div>
+                        </div>
+                    </div>
+
+                    <!-- Estadísticas enemigas -->
+                    <div
+                        class="grid grid-cols-3 gap-1.5 text-center bg-slate-950/70 p-2 rounded-xl border border-slate-800 text-xs">
+                        <div>
+                            <div class="text-slate-400 text-[10px]">ATQ</div>
+                            <div id="enemy-atk" class="font-bold text-red-300">15</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-400 text-[10px]">DEF</div>
+                            <div id="enemy-def" class="font-bold text-slate-200">6</div>
+                        </div>
+                        <div>
+                            <div class="text-slate-400 text-[10px]">VEL</div>
+                            <div id="enemy-spd" class="font-bold text-purple-300">11</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Barra de Vida del Enemigo -->
+                <div class="space-y-3 mt-5">
+                    <div>
+                        <div class="flex justify-between text-xs font-semibold mb-1">
+                            <span class="text-red-400">💀 VITALIDAD ENEMIGA</span>
+                            <span><span id="enemy-hp">90</span> / <span id="enemy-max-hp">90</span></span>
+                        </div>
+                        <div
+                            class="w-full h-3.5 bg-slate-950 rounded-full overflow-hidden border border-slate-800 p-0.5">
+                            <div id="enemy-hp-bar"
+                                class="bar-fill h-full bg-gradient-to-r from-red-800 via-red-600 to-orange-500 rounded-full"
+                                style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <!-- Intención / Aviso táctico del enemigo -->
+                    <div
+                        class="bg-slate-950/60 border border-slate-800/90 rounded-xl px-3 py-2 flex items-center justify-between text-xs">
+                        <span class="text-slate-400">Próxima intención:</span>
+                        <span id="enemy-intent" class="font-semibold text-amber-300">⚔️ Ataque Físico</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PANEL INFERIOR: CONTROLES DE ACCIÓN + REGISTRO DE COMBATE -->
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-4">
+
+            <!-- MENÚ DE ACCIONES (7 columnas en desktop) -->
+            <div class="lg:col-span-7 gothic-panel rounded-2xl p-4 flex flex-col justify-between">
+                <div>
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-fantasy text-sm sm:text-base font-bold text-amber-400 tracking-wide">ACCIONES DE
+                            COMBATE</h3>
+                        <span id="turn-indicator"
+                            class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/50">
+                            Tu Turno
+                        </span>
+                    </div>
+
+                    <!-- Botones principales -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-3">
+                        <!-- Ataque Básico -->
+                        <button id="act-attack" onclick="playerAction('attack')"
+                            class="btn-rpg p-3 rounded-xl text-left flex items-center gap-3">
+                            <span class="text-2xl">🗡️</span>
+                            <div>
+                                <div class="font-bold text-sm text-slate-100">Atacar</div>
+                                <div class="text-[11px] text-slate-400">Golpe con arma (0 MP)</div>
+                            </div>
+                        </button>
+
+                        <!-- Defenderse -->
+                        <button id="act-defend" onclick="playerAction('defend')"
+                            class="btn-rpg p-3 rounded-xl text-left flex items-center gap-3">
+                            <span class="text-2xl">🛡️</span>
+                            <div>
+                                <div class="font-bold text-sm text-slate-100">Postura Defensiva</div>
+                                <div class="text-[11px] text-slate-400">Reduce 60% daño y +12 MP</div>
+                            </div>
+                        </button>
+
+                        <!-- Habilidad 1 -->
+                        <button id="act-skill1" onclick="playerAction('skill1')"
+                            class="btn-rpg p-3 rounded-xl text-left flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span id="skill1-icon" class="text-2xl">💥</span>
+                                <div>
+                                    <div id="skill1-name" class="font-bold text-sm text-amber-300">Habilidad 1</div>
+                                    <div id="skill1-desc" class="text-[11px] text-slate-400">Descripción</div>
+                                </div>
+                            </div>
+                            <span id="skill1-cost"
+                                class="text-xs font-bold px-2 py-1 rounded bg-blue-950/90 text-sky-300 border border-blue-700/40 shrink-0">15
+                                MP</span>
+                        </button>
+
+                        <!-- Habilidad 2 -->
+                        <button id="act-skill2" onclick="playerAction('skill2')"
+                            class="btn-rpg p-3 rounded-xl text-left flex items-center justify-between">
+                            <div class="flex items-center gap-3">
+                                <span id="skill2-icon" class="text-2xl">✨</span>
+                                <div>
+                                    <div id="skill2-name" class="font-bold text-sm text-amber-300">Habilidad 2</div>
+                                    <div id="skill2-desc" class="text-[11px] text-slate-400">Descripción</div>
+                                </div>
+                            </div>
+                            <span id="skill2-cost"
+                                class="text-xs font-bold px-2 py-1 rounded bg-blue-950/90 text-sky-300 border border-blue-700/40 shrink-0">20
+                                MP</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Inventario rápido (Pociones) -->
+                <div class="pt-2.5 border-t border-slate-800/80">
+                    <div class="text-[11px] font-semibold text-slate-400 uppercase tracking-wider mb-2">Alforja de
+                        Alquimia</div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <button id="act-hp-pot" onclick="playerAction('hp_potion')"
+                            class="btn-rpg px-3 py-2 rounded-xl flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">🧪</span>
+                                <div class="text-left">
+                                    <div class="text-xs font-bold text-emerald-300">Poción de Vida</div>
+                                    <div class="text-[10px] text-slate-400">+55% HP Máx</div>
+                                </div>
+                            </div>
+                            <span id="hp-pot-count"
+                                class="px-2 py-0.5 rounded-md bg-emerald-950 text-emerald-300 text-xs font-bold border border-emerald-700/40">x3</span>
+                        </button>
+
+                        <button id="act-mp-pot" onclick="playerAction('mp_potion')"
+                            class="btn-rpg px-3 py-2 rounded-xl flex items-center justify-between">
+                            <div class="flex items-center gap-2">
+                                <span class="text-xl">⚗️</span>
+                                <div class="text-left">
+                                    <div class="text-xs font-bold text-sky-300">Éter de Maná</div>
+                                    <div class="text-[10px] text-slate-400">+65% MP Máx</div>
+                                </div>
+                            </div>
+                            <span id="mp-pot-count"
+                                class="px-2 py-0.5 rounded-md bg-sky-950 text-sky-300 text-xs font-bold border border-sky-700/40">x2</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- REGISTRO DE COMBATE (5 columnas en desktop) -->
+            <div class="lg:col-span-5 gothic-panel rounded-2xl p-4 flex flex-col h-64 sm:h-72 lg:h-auto">
+                <div class="flex items-center justify-between mb-2 pb-1.5 border-b border-slate-800">
+                    <h3 class="font-fantasy text-sm font-bold text-slate-300 tracking-wide">📜 CRÓNICA DE BATALLA</h3>
+                    <span class="text-[10px] text-slate-500">En vivo</span>
+                </div>
+                <div id="combat-log" class="combat-log flex-1 overflow-y-auto space-y-2 pr-1 text-xs leading-relaxed">
+                    <!-- Mensajes del combate -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- MODAL DE SUBIDA DE NIVEL (MEJORA DE ESTADÍSTICAS) -->
+    <div id="modal-levelup"
+        class="hidden fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div
+            class="gothic-panel border-2 border-amber-500/70 rounded-2xl max-w-md w-full p-6 text-center shadow-2xl transform transition-all">
+            <div class="text-5xl mb-2 animate-bounce">🌟</div>
+            <h2 class="font-fantasy text-2xl sm:text-3xl font-extrabold text-amber-400 mb-1">¡SUBIDA DE NIVEL!</h2>
+            <p class="text-xs sm:text-sm text-slate-300 mb-5">
+                Has alcanzado el <span class="text-amber-300 font-bold">Nivel <span id="lvlup-new-lvl">2</span></span>.
+                Tus heridas y maná se han restaurado parcialmente. Elige una bendición permanente:
+            </p>
+
+            <div class="space-y-2.5 text-left mb-2">
+                <button onclick="applyLevelUpChoice('vitality')"
+                    class="w-full btn-rpg p-3.5 rounded-xl flex items-center justify-between group">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">❤️</span>
+                        <div>
+                            <div class="font-bold text-sm text-emerald-300 group-hover:text-emerald-200">Vigor del Titán
+                            </div>
+                            <div class="text-xs text-slate-400">+30 HP Máximo y +3 Defensa</div>
+                        </div>
+                    </div>
+                    <span class="text-amber-400 font-bold text-sm">Elegir →</span>
+                </button>
+
+                <button onclick="applyLevelUpChoice('power')"
+                    class="w-full btn-rpg p-3.5 rounded-xl flex items-center justify-between group">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">⚔️</span>
+                        <div>
+                            <div class="font-bold text-sm text-red-300 group-hover:text-red-200">Furia Devastadora</div>
+                            <div class="text-xs text-slate-400">+6 Ataque y +10 HP Máximo</div>
+                        </div>
+                    </div>
+                    <span class="text-amber-400 font-bold text-sm">Elegir →</span>
+                </button>
+
+                <button onclick="applyLevelUpChoice('arcana')"
+                    class="w-full btn-rpg p-3.5 rounded-xl flex items-center justify-between group">
+                    <div class="flex items-center gap-3">
+                        <span class="text-2xl">🔮</span>
+                        <div>
+                            <div class="font-bold text-sm text-sky-300 group-hover:text-sky-200">Mente Iluminada</div>
+                            <div class="text-xs text-slate-400">+25 MP Máximo, +3 Ataque y +3 Velocidad</div>
+                        </div>
+                    </div>
+                    <span class="text-amber-400 font-bold text-sm">Elegir →</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL DE VICTORIA / DERROTA / CONFIRMACIÓN -->
+    <div id="modal-end"
+        class="hidden fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4">
+        <div
+            class="gothic-panel border-2 border-amber-500/60 rounded-2xl max-w-md w-full p-6 sm:p-8 text-center shadow-2xl">
+            <div id="end-icon" class="text-6xl mb-3">🏆</div>
+            <h2 id="end-title" class="font-fantasy text-2xl sm:text-3xl font-extrabold text-amber-400 mb-2">¡VICTORIA
+                GLORIOSA!</h2>
+            <p id="end-message" class="text-sm text-slate-300 mb-6 leading-relaxed">
+                Has purgado la oscuridad de Valdris.
+            </p>
+            <div id="end-stats"
+                class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 mb-6 text-xs space-y-1.5 text-left">
+                <!-- Resumen de partida -->
+            </div>
+            <div class="flex flex-col sm:flex-row gap-3 justify-center">
+                <button id="end-cancel-btn" onclick="closeEndModal()"
+                    class="hidden btn-rpg px-5 py-3 rounded-xl font-bold text-sm text-slate-300">
+                    Cancelar
+                </button>
+                <button onclick="resetToMenu()"
+                    class="w-full py-3 px-6 rounded-xl font-fantasy font-bold text-sm tracking-wider bg-gradient-to-r from-amber-600 to-amber-500 text-slate-950 hover:from-amber-500 hover:to-amber-400 shadow-lg">
+                    JUGAR DE NUEVO
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- PIE DE PÁGINA -->
+    <footer class="w-full max-w-5xl text-center text-[11px] text-slate-500 mt-4 pt-2">
+        Crónicas de Umbra • Sistema táctico por turnos • Los críticos dependen de la velocidad y suerte
+    </footer>
+
+    <script>
+        /**
+         * ============================================================================
+         * SISTEMA DE AUDIO SINTETIZADO (WEB AUDIO API) - SIN ARCHIVOS EXTERNOS
+         * ============================================================================
+         */
+        let audioCtx = null;
+        let soundEnabled = true;
+
+        function initAudio() {
+            if (!audioCtx) {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (AudioContext) audioCtx = new AudioContext();
+            }
+            if (audioCtx && audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+        }
+
+        function toggleSound() {
+            soundEnabled = !soundEnabled;
+            document.getElementById('sound-icon').textContent = soundEnabled ? '🔊' : '🔇';
+            document.getElementById('sound-label').textContent = soundEnabled ? 'Sonido: ON' : 'Sonido: OFF';
+            if (soundEnabled) {
+                initAudio();
+                playSfx('click');
+            }
+        }
+
+        function playSfx(type) {
+            if (!soundEnabled) return;
+            initAudio();
+            if (!audioCtx) return;
+
+            const now = audioCtx.currentTime;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+
+            switch (type) {
+                case 'click':
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(520, now);
+                    osc.frequency.exponentialRampToValueAtTime(780, now + 0.08);
+                    gain.gain.setValueAtTime(0.12, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
+                    osc.start(now);
+                    osc.stop(now + 0.08);
+                    break;
+                case 'hit':
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(160, now);
+                    osc.frequency.exponentialRampToValueAtTime(45, now + 0.22);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+                    osc.start(now);
+                    osc.stop(now + 0.22);
+                    break;
+                case 'crit':
+                    osc.type = 'square';
+                    osc.frequency.setValueAtTime(320, now);
+                    osc.frequency.exponentialRampToValueAtTime(90, now + 0.35);
+                    gain.gain.setValueAtTime(0.28, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                    break;
+                case 'magic':
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(380, now);
+                    osc.frequency.exponentialRampToValueAtTime(920, now + 0.35);
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                    break;
+                case 'heal':
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(440, now);
+                    osc.frequency.setValueAtTime(554.37, now + 0.1);
+                    osc.frequency.setValueAtTime(659.25, now + 0.2);
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+                    osc.start(now);
+                    osc.stop(now + 0.45);
+                    break;
+                case 'levelup':
+                    osc.type = 'triangle';
+                    [523.25, 659.25, 783.99, 1046.5].forEach((freq, i) => {
+                        osc.frequency.setValueAtTime(freq, now + i * 0.11);
+                    });
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.65);
+                    osc.start(now);
+                    osc.stop(now + 0.65);
+                    break;
+                case 'defeat':
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.linearRampToValueAtTime(75, now + 0.7);
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.7);
+                    osc.start(now);
+                    osc.stop(now + 0.7);
+                    break;
+            }
+        }
+
+        /**
+         * ============================================================================
+         * DATOS BASE DEL JUEGO: CLASES Y ENEMIGOS PROGRESIVOS
+         * ============================================================================
+         */
+        const CLASSES = {
+            warrior: {
+                name: 'Rubia',
+                icon: 'img/anita.jpg',
+                maxHp: 150,
+                maxMp: 50,
+                atk: 20,
+                def: 14,
+                spd: 10,
+                skills: [
+                    {
+                        id: 'brutal_slash',
+                        name: 'Tajo Brutal',
+                        icon: '🪓',
+                        cost: 15,
+                        desc: '185% daño e ignora 50% defensa'
+                    },
+                    {
+                        id: 'war_cry',
+                        name: 'Grito de Guerra',
+                        icon: '📯',
+                        cost: 18,
+                        desc: '+35% ATQ y +35% DEF por 3 turnos'
+                    }
+                ]
+            },
+            mage: {
+                name: 'Morena',
+                icon: 'img/bellido.jpg',
+                maxHp: 100,
+                maxMp: 130,
+                atk: 26,
+                def: 7,
+                spd: 13,
+                skills: [
+                    {
+                        id: 'fireball',
+                        name: 'Bola de Fuego',
+                        icon: '🔥',
+                        cost: 24,
+                        desc: '210% daño mágico y quema 3 turnos'
+                    },
+                    {
+                        id: 'arcane_drain',
+                        name: 'Drenaje Arcano',
+                        icon: '🌀',
+                        cost: 28,
+                        desc: '140% daño y cura 80% del daño hecho'
+                    }
+                ]
+            },
+            rogue: {
+                name: 'Milf',
+                icon: 'img/anadearmas.jpg',
+                maxHp: 120,
+                maxMp: 80,
+                atk: 22,
+                def: 10,
+                spd: 19,
+                skills: [
+                    {
+                        id: 'shadow_stab',
+                        name: 'Puñalada Sombría',
+                        icon: '🗡️',
+                        cost: 18,
+                        desc: 'Golpe crítico garantizado (220%)'
+                    },
+                    {
+                        id: 'venom_blade',
+                        name: 'Hoja Envenenada',
+                        icon: '🧪',
+                        cost: 20,
+                        desc: '120% daño + Veneno letal 4 turnos'
+                    }
+                ]
+            }
+        };
+
+        const ENEMIES = [
+            {
+                stage: 'Bosque Susurrante',
+                name: 'Amiga gorda',
+                badge: 'Bestia • Nvl 1',
+                icon: 'img/maeb.jpg',
+                desc: 'Depredador corrupto por la niebla negra.',
+                maxHp: 95,
+                atk: 16,
+                def: 6,
+                spd: 11,
+                xpReward: 75,
+                isBoss: false,
+                specialName: 'Mordisco Salvaje',
+                specialMult: 1.45
+            },
+            {
+                stage: 'Ruinas de Oakhaven',
+                name: 'Madero',
+                badge: 'No-Muerto • Nvl 2',
+                icon: 'img/madero.jpg',
+                desc: 'Antiguo guardia alzado por nigromancia.',
+                maxHp: 135,
+                atk: 21,
+                def: 11,
+                spd: 12,
+                xpReward: 115,
+                isBoss: false,
+                specialName: 'Estocada Ósea',
+                specialMult: 1.5
+            },
+            {
+                stage: 'Pantano de las Ánimas',
+                name: 'feminazi',
+                badge: 'Hechicera • Nvl 3',
+                icon: 'img/feminazi.jpg',
+                desc: 'Tejedora de maldiciones y venenos pantanosos.',
+                maxHp: 175,
+                atk: 27,
+                def: 12,
+                spd: 15,
+                xpReward: 160,
+                isBoss: false,
+                specialName: 'Maldición Pútrida',
+                specialMult: 1.55
+            },
+            {
+                stage: 'Puertas de Obsidiana',
+                name: 'coletas',
+                badge: 'Élite • Nvl 4',
+                icon: 'img/coletas.jpg',
+                desc: 'Coloso blindado con acero maldito.',
+                maxHp: 235,
+                atk: 32,
+                def: 19,
+                spd: 13,
+                xpReward: 220,
+                isBoss: false,
+                specialName: 'Aplastamiento Sísmico',
+                specialMult: 1.65
+            },
+            {
+                stage: 'Trono de la Ciudadela Oscura',
+                name: 'perrosanxe',
+                badge: 'JEFE FINAL • Nvl 5',
+                icon: 'img/perrosanxe.jpg',
+                desc: 'El archidemonio que sumió Valdris en la noche eterna.',
+                maxHp: 360,
+                atk: 40,
+                def: 21,
+                spd: 17,
+                xpReward: 500,
+                isBoss: true,
+                specialName: 'Cataclismo Infernal',
+                specialMult: 1.85
+            }
+        ];
+
+        /**
+         * ============================================================================
+         * ESTADO GLOBAL DE LA PARTIDA
+         * ============================================================================
+         */
+        let state = {
+            player: null,
+            enemy: null,
+            stageIndex: 0,
+            turn: 1,
+            isPlayerTurn: true,
+            isBusy: false,
+            totalDamageDealt: 0,
+            enemiesDefeated: 0,
+            pendingLevelUpCallback: null
+        };
+
+        /**
+         * ============================================================================
+         * INICIALIZACIÓN Y GESTIÓN DE PANTALLAS
+         * ============================================================================
+         */
+        function startGame(classKey) {
+            initAudio();
+            playSfx('click');
+
+            const cls = CLASSES[classKey];
+            state.player = {
+                classKey,
+                name: cls.name,
+                icon: cls.icon,
+                level: 1,
+                xp: 0,
+                nextXp: 100,
+                maxHp: cls.maxHp,
+                hp: cls.maxHp,
+                maxMp: cls.maxMp,
+                mp: cls.maxMp,
+                baseAtk: cls.atk,
+                baseDef: cls.def,
+                baseSpd: cls.spd,
+                skills: cls.skills,
+                potions: { hp: 3, mp: 2 },
+                defending: false,
+                buffs: {
+                    warCryTurns: 0 // Aumenta ATQ y DEF
+                }
+            };
+
+            state.stageIndex = 0;
+            state.totalDamageDealt = 0;
+            state.enemiesDefeated = 0;
+
+            // Configurar textos de habilidades de clase
+            document.getElementById('skill1-icon').textContent = cls.skills[0].icon;
+            document.getElementById('skill1-name').textContent = cls.skills[0].name;
+            document.getElementById('skill1-desc').textContent = cls.skills[0].desc;
+            document.getElementById('skill1-cost').textContent = `${cls.skills[0].cost} MP`;
+
+            document.getElementById('skill2-icon').textContent = cls.skills[1].icon;
+            document.getElementById('skill2-name').textContent = cls.skills[1].name;
+            document.getElementById('skill2-desc').textContent = cls.skills[1].desc;
+            document.getElementById('skill2-cost').textContent = `${cls.skills[1].cost} MP`;
+
+            // Cambiar de pantalla
+            document.getElementById('screen-select').classList.add('hidden');
+            document.getElementById('screen-battle').classList.remove('hidden');
+            document.getElementById('screen-battle').classList.add('flex');
+            document.getElementById('btn-restart-top').classList.remove('hidden');
+
+            clearLog();
+            addLog(`Has elegido la senda del <strong class="text-amber-400">${cls.name}</strong>. ¡Que comience la cacería!`, 'system');
+            loadStage(0);
+        }
+
+        function loadStage(index) {
+            state.stageIndex = index;
+            state.turn = 1;
+            state.player.defending = false;
+
+            const template = ENEMIES[index];
+            state.enemy = {
+                ...template,
+                icon: template.customIcon || template.icon,
+                hp: template.maxHp,
+                nextIntent: 'attack', // 'attack' o 'special'
+                debuffs: {
+                    burnTurns: 0,
+                    burnDmg: 0,
+                    poisonTurns: 0,
+                    poisonDmg: 0
+                }
+            };
+
+            // Actualizar puntos de progreso
+            const dotsContainer = document.getElementById('stage-dots');
+            dotsContainer.innerHTML = '';
+            ENEMIES.forEach((en, idx) => {
+                const dot = document.createElement('span');
+                dot.className = `w-2.5 h-2.5 rounded-full transition-all ${idx < index ? 'bg-emerald-500' :
+                    idx === index ? 'bg-amber-400 scale-125 ring-2 ring-amber-400/40' :
+                        'bg-slate-700'
+                    }`;
+                dot.title = `${idx + 1}. ${en.name}`;
+                dotsContainer.appendChild(dot);
+            });
+
+            document.getElementById('stage-num').textContent = index + 1;
+            document.getElementById('stage-title').textContent = template.stage;
+
+            addLog(`⚔️ <strong>Etapa ${index + 1}:</strong> ¡Un <span class="text-red-400 font-bold">${state.enemy.name}</span> bloquea tu camino!`, 'enemy');
+
+            // Determinar iniciativa según velocidad
+            const pSpd = getPlayerStats().spd;
+            const eSpd = state.enemy.spd;
+
+            updateUI();
+
+            if (pSpd >= eSpd) {
+                state.isPlayerTurn = true;
+                state.isBusy = false;
+                addLog(`⚡ Tu velocidad (${pSpd}) supera a la del enemigo (${eSpd}). ¡Atacas primero!`, 'info');
+                updateUI();
+            } else {
+                state.isPlayerTurn = false;
+                state.isBusy = true;
+                addLog(`💨 El enemigo es más veloz (${eSpd} vs ${pSpd}) y toma la iniciativa.`, 'info');
+                updateUI();
+                setTimeout(enemyTurn, 1100);
+            }
+        }
+
+        /**
+         * ============================================================================
+         * CÁLCULO DE ESTADÍSTICAS Y EFECTOS VISUALES
+         * ============================================================================
+         */
+        function getPlayerStats() {
+            const p = state.player;
+            const mult = p.buffs.warCryTurns > 0 ? 1.35 : 1.0;
+            return {
+                atk: Math.round(p.baseAtk * mult),
+                def: Math.round(p.baseDef * mult),
+                spd: p.baseSpd
+            };
+        }
+
+        function spawnFloatingText(target, text, colorClass) {
+            const box = document.getElementById(target === 'player' ? 'player-avatar-box' : 'enemy-avatar-box');
+            const el = document.createElement('div');
+            el.className = `floating-number text-lg sm:text-xl ${colorClass}`;
+            el.textContent = text;
+            box.appendChild(el);
+            setTimeout(() => el.remove(), 1100);
+        }
+
+        function triggerAnim(elementId, animClass) {
+            const el = document.getElementById(elementId);
+            el.classList.remove(animClass);
+            void el.offsetWidth; // Reiniciar flujo CSS
+            el.classList.add(animClass);
+            setTimeout(() => el.classList.remove(animClass), 600);
+        }
+
+        function addLog(html, type = 'normal') {
+            const log = document.getElementById('combat-log');
+            const entry = document.createElement('div');
+            const styles = {
+                normal: 'text-slate-300 border-l-2 border-slate-700 pl-2.5 py-0.5',
+                player: 'text-slate-200 border-l-2 border-amber-500 pl-2.5 py-0.5 bg-amber-950/15 rounded-r',
+                enemy: 'text-slate-200 border-l-2 border-red-500 pl-2.5 py-0.5 bg-red-950/15 rounded-r',
+                heal: 'text-emerald-300 border-l-2 border-emerald-500 pl-2.5 py-0.5 bg-emerald-950/15 rounded-r',
+                system: 'text-amber-300 font-medium border-l-2 border-amber-400 pl-2.5 py-1 bg-amber-900/20 rounded-r',
+                info: 'text-sky-300 border-l-2 border-sky-500 pl-2.5 py-0.5'
+            };
+            entry.className = styles[type] || styles.normal;
+            entry.innerHTML = html;
+            log.appendChild(entry);
+            log.scrollTop = log.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('combat-log').innerHTML = '';
+        }
+
+        /**
+         * ============================================================================
+         * ACTUALIZACIÓN DE INTERFAZ (UI)
+         * ============================================================================
+         */
+        function updateUI() {
+            const p = state.player;
+            const e = state.enemy;
+            const pStats = getPlayerStats();
+
+            // Jugador
+            document.getElementById('player-icon').innerHTML = `<img src="${p.icon}" alt="${p.name}" class="w-full h-full object-cover rounded-xl">`;
+            document.getElementById('player-name').textContent = p.name;
+            document.getElementById('player-level').textContent = p.level;
+            document.getElementById('stat-atk').textContent = pStats.atk;
+            document.getElementById('stat-def').textContent = pStats.def;
+            document.getElementById('stat-spd').textContent = pStats.spd;
+
+            document.getElementById('player-hp').textContent = Math.max(0, p.hp);
+            document.getElementById('player-max-hp').textContent = p.maxHp;
+            document.getElementById('player-hp-bar').style.width = `${Math.max(0, (p.hp / p.maxHp) * 100)}%`;
+
+            document.getElementById('player-mp').textContent = Math.max(0, p.mp);
+            document.getElementById('player-max-mp').textContent = p.maxMp;
+            document.getElementById('player-mp-bar').style.width = `${Math.max(0, (p.mp / p.maxMp) * 100)}%`;
+
+            document.getElementById('player-xp').textContent = p.xp;
+            document.getElementById('player-next-xp').textContent = p.nextXp;
+            document.getElementById('player-xp-bar').style.width = `${Math.min(100, (p.xp / p.nextXp) * 100)}%`;
+
+            // Estados del jugador
+            const pStatusBox = document.getElementById('player-statuses');
+            pStatusBox.innerHTML = '';
+            if (p.defending) {
+                pStatusBox.innerHTML += `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-sky-950 text-sky-300 border border-sky-700/50">🛡️ Guardia Activa</span>`;
+            }
+            if (p.buffs.warCryTurns > 0) {
+                pStatusBox.innerHTML += `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-700/50">📯 Furia (${p.buffs.warCryTurns}t)</span>`;
+            }
+
+            // Enemigo
+            document.getElementById('enemy-icon').innerHTML = `<img src="${e.icon}" alt="${e.name}" class="w-full h-full object-cover rounded-xl">`;
+            document.getElementById('enemy-name').textContent = e.name;
+            document.getElementById('enemy-badge').textContent = e.badge;
+            document.getElementById('enemy-desc').textContent = e.desc;
+            document.getElementById('enemy-atk').textContent = e.atk;
+            document.getElementById('enemy-def').textContent = e.def;
+            document.getElementById('enemy-spd').textContent = e.spd;
+
+            document.getElementById('enemy-hp').textContent = Math.max(0, e.hp);
+            document.getElementById('enemy-max-hp').textContent = e.maxHp;
+            document.getElementById('enemy-hp-bar').style.width = `${Math.max(0, (e.hp / e.maxHp) * 100)}%`;
+
+            // Intención enemiga
+            const intentEl = document.getElementById('enemy-intent');
+            if (e.nextIntent === 'special') {
+                intentEl.innerHTML = `<span class="text-red-400 animate-pulse">🔥 Preparando: ${e.specialName}</span>`;
+            } else {
+                intentEl.innerHTML = `<span class="text-amber-300">⚔️ Ataque Físico</span>`;
+            }
+
+            // Estados del enemigo
+            const eStatusBox = document.getElementById('enemy-statuses');
+            eStatusBox.innerHTML = '';
+            if (e.debuffs.burnTurns > 0) {
+                eStatusBox.innerHTML += `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-orange-950 text-orange-300 border border-orange-700/50">🔥 Quemado (${e.debuffs.burnTurns}t)</span>`;
+            }
+            if (e.debuffs.poisonTurns > 0) {
+                eStatusBox.innerHTML += `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-700/50">☠️ Envenenado (${e.debuffs.poisonTurns}t)</span>`;
+            }
+
+            // Turno y botones
+            document.getElementById('turn-counter').textContent = state.turn;
+            const turnInd = document.getElementById('turn-indicator');
+            if (state.isPlayerTurn && !state.isBusy) {
+                turnInd.textContent = 'Tu Turno';
+                turnInd.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-emerald-950 text-emerald-300 border border-emerald-700/50';
+            } else {
+                turnInd.textContent = 'Turno Enemigo...';
+                turnInd.className = 'text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-950 text-red-300 border border-red-700/50';
+            }
+
+            // Habilitar / Deshabilitar acciones
+            const disabled = !state.isPlayerTurn || state.isBusy;
+            document.getElementById('act-attack').disabled = disabled;
+            document.getElementById('act-defend').disabled = disabled;
+            document.getElementById('act-skill1').disabled = disabled || p.mp < p.skills[0].cost;
+            document.getElementById('act-skill2').disabled = disabled || p.mp < p.skills[1].cost;
+            document.getElementById('act-hp-pot').disabled = disabled || p.potions.hp <= 0 || p.hp >= p.maxHp;
+            document.getElementById('act-mp-pot').disabled = disabled || p.potions.mp <= 0 || p.mp >= p.maxMp;
+
+            document.getElementById('hp-pot-count').textContent = `x${p.potions.hp}`;
+            document.getElementById('mp-pot-count').textContent = `x${p.potions.mp}`;
+        }
+
+        /**
+         * ============================================================================
+         * LÓGICA DE COMBATE: TURNO DEL JUGADOR
+         * ============================================================================
+         */
+        function playerAction(actionType) {
+            if (!state.isPlayerTurn || state.isBusy) return;
+
+            state.isBusy = true;
+            state.player.defending = false;
+            const p = state.player;
+            const e = state.enemy;
+            const pStats = getPlayerStats();
+
+            if (actionType === 'attack') {
+                // Probabilidad de crítico basada en velocidad
+                const critChance = p.classKey === 'rogue' ? 0.32 : 0.14;
+                const isCrit = Math.random() < critChance;
+                const rawDmg = Math.max(4, pStats.atk - Math.round(e.def * 0.55));
+                const variance = 0.9 + Math.random() * 0.2;
+                const finalDmg = Math.round(rawDmg * variance * (isCrit ? 1.75 : 1));
+
+                e.hp = Math.max(0, e.hp - finalDmg);
+                state.totalDamageDealt += finalDmg;
+
+                // Recuperar un poco de maná con golpes básicos
+                const mpGain = 5;
+                p.mp = Math.min(p.maxMp, p.mp + mpGain);
+
+                playSfx(isCrit ? 'crit' : 'hit');
+                triggerAnim('player-avatar-box', 'animate-attack-right');
+                triggerAnim('enemy-card', 'animate-shake');
+                spawnFloatingText('enemy', isCrit ? `¡CRÍTICO -${finalDmg}!` : `-${finalDmg}`, isCrit ? 'text-amber-400' : 'text-red-400');
+
+                addLog(
+                    `🗡️ Atacas a <strong>${e.name}</strong> causando <strong class="${isCrit ? 'text-amber-400' : 'text-red-400'}">${finalDmg} de daño</strong>${isCrit ? ' (¡Golpe Crítico!)' : ''} y recuperas +${mpGain} MP.`,
+                    'player'
+                );
+
+            } else if (actionType === 'defend') {
+                p.defending = true;
+                const mpRecover = 12;
+                p.mp = Math.min(p.maxMp, p.mp + mpRecover);
+
+                playSfx('heal');
+                triggerAnim('player-avatar-box', 'animate-heal');
+                spawnFloatingText('player', `🛡️ +${mpRecover} MP`, 'text-sky-400');
+                addLog(`🛡️ Adoptas <strong>Postura Defensiva</strong>. Reducirás el próximo daño y recuperas <span class="text-sky-400">+${mpRecover} MP</span>.`, 'player');
+
+            } else if (actionType === 'skill1') {
+                const sk = p.skills[0];
+                p.mp -= sk.cost;
+
+                if (sk.id === 'brutal_slash') {
+                    const dmg = Math.round((pStats.atk * 1.85) - (e.def * 0.25));
+                    e.hp = Math.max(0, e.hp - dmg);
+                    state.totalDamageDealt += dmg;
+                    playSfx('crit');
+                    triggerAnim('player-avatar-box', 'animate-attack-right');
+                    triggerAnim('enemy-card', 'animate-shake');
+                    spawnFloatingText('enemy', `-${dmg}`, 'text-amber-400');
+                    addLog(`🪓 Usas <strong>${sk.name}</strong> y partes la armadura enemiga por <strong class="text-amber-400">${dmg} de daño</strong>.`, 'player');
+
+                } else if (sk.id === 'fireball') {
+                    const dmg = Math.round(pStats.atk * 2.1);
+                    e.hp = Math.max(0, e.hp - dmg);
+                    e.debuffs.burnTurns = 3;
+                    e.debuffs.burnDmg = Math.max(6, Math.round(pStats.atk * 0.35));
+                    state.totalDamageDealt += dmg;
+                    playSfx('magic');
+                    triggerAnim('player-avatar-box', 'animate-attack-right');
+                    triggerAnim('enemy-card', 'animate-shake');
+                    spawnFloatingText('enemy', `🔥 -${dmg}`, 'text-orange-400');
+                    addLog(`🔥 Lanzas una <strong>${sk.name}</strong> devastadora por <strong class="text-orange-400">${dmg} de daño</strong> y dejas al enemigo en llamas.`, 'player');
+
+                } else if (sk.id === 'shadow_stab') {
+                    const dmg = Math.max(10, Math.round((pStats.atk * 2.2) - (e.def * 0.4)));
+                    e.hp = Math.max(0, e.hp - dmg);
+                    state.totalDamageDealt += dmg;
+                    playSfx('crit');
+                    triggerAnim('player-avatar-box', 'animate-attack-right');
+                    triggerAnim('enemy-card', 'animate-shake');
+                    spawnFloatingText('enemy', `💥 -${dmg}`, 'text-emerald-400');
+                    addLog(`🗡️ Ejecutas <strong>${sk.name}</strong> desde las sombras: <strong class="text-emerald-400">${dmg} de daño crítico</strong>.`, 'player');
+                }
+
+            } else if (actionType === 'skill2') {
+                const sk = p.skills[1];
+                p.mp -= sk.cost;
+
+                if (sk.id === 'war_cry') {
+                    p.buffs.warCryTurns = 3;
+                    playSfx('heal');
+                    triggerAnim('player-avatar-box', 'animate-heal');
+                    spawnFloatingText('player', '📯 ¡FURIA!', 'text-amber-300');
+                    addLog(`📯 Desatas un <strong>${sk.name}</strong>. ¡Tu Ataque y Defensa aumentan un 35% durante 3 turnos!`, 'player');
+
+                } else if (sk.id === 'arcane_drain') {
+                    const dmg = Math.round(pStats.atk * 1.4);
+                    const heal = Math.round(dmg * 0.8);
+                    e.hp = Math.max(0, e.hp - dmg);
+                    p.hp = Math.min(p.maxHp, p.hp + heal);
+                    state.totalDamageDealt += dmg;
+                    playSfx('magic');
+                    triggerAnim('enemy-card', 'animate-shake');
+                    triggerAnim('player-avatar-box', 'animate-heal');
+                    spawnFloatingText('enemy', `-${dmg}`, 'text-purple-400');
+                    spawnFloatingText('player', `+${heal} HP`, 'text-emerald-400');
+                    addLog(`🌀 Canalizas <strong>${sk.name}</strong>: infliges <strong class="text-purple-300">${dmg} de daño</strong> y absorbes <strong class="text-emerald-400">+${heal} HP</strong>.`, 'heal');
+
+                } else if (sk.id === 'venom_blade') {
+                    const dmg = Math.max(6, Math.round((pStats.atk * 1.2) - (e.def * 0.5)));
+                    e.hp = Math.max(0, e.hp - dmg);
+                    e.debuffs.poisonTurns = 4;
+                    e.debuffs.poisonDmg = Math.max(7, Math.round(pStats.atk * 0.42));
+                    state.totalDamageDealt += dmg;
+                    playSfx('hit');
+                    triggerAnim('player-avatar-box', 'animate-attack-right');
+                    triggerAnim('enemy-card', 'animate-shake');
+                    spawnFloatingText('enemy', `☠️ -${dmg}`, 'text-emerald-400');
+                    addLog(`🧪 Clavas tu <strong>${sk.name}</strong> por <strong class="text-emerald-400">${dmg} de daño</strong> e inoculas un veneno mortal por 4 turnos.`, 'player');
+                }
+
+            } else if (actionType === 'hp_potion') {
+                p.potions.hp--;
+                const healAmount = Math.round(p.maxHp * 0.55);
+                p.hp = Math.min(p.maxHp, p.hp + healAmount);
+                playSfx('heal');
+                triggerAnim('player-avatar-box', 'animate-heal');
+                spawnFloatingText('player', `+${healAmount} HP`, 'text-emerald-400');
+                addLog(`🧪 Bebes una <strong>Poción de Vida</strong> y restauras <strong class="text-emerald-400">+${healAmount} HP</strong>.`, 'heal');
+
+            } else if (actionType === 'mp_potion') {
+                p.potions.mp--;
+                const mpAmount = Math.round(p.maxMp * 0.65);
+                p.mp = Math.min(p.maxMp, p.mp + mpAmount);
+                playSfx('heal');
+                triggerAnim('player-avatar-box', 'animate-heal');
+                spawnFloatingText('player', `+${mpAmount} MP`, 'text-sky-400');
+                addLog(`⚗️ Bebes un <strong>Éter de Maná</strong> y recuperas <strong class="text-sky-400">+${mpAmount} MP</strong>.`, 'heal');
+            }
+
+            updateUI();
+
+            // Comprobar si el enemigo ha muerto
+            if (e.hp <= 0) {
+                setTimeout(handleEnemyDefeated, 750);
+                return;
+            }
+
+            // Pasar turno al enemigo
+            state.isPlayerTurn = false;
+            updateUI();
+            setTimeout(enemyTurn, 950);
+        }
+
+        /**
+         * ============================================================================
+         * LÓGICA DE COMBATE: TURNO DEL ENEMIGO
+         * ============================================================================
+         */
+        function enemyTurn() {
+            const p = state.player;
+            const e = state.enemy;
+            const pStats = getPlayerStats();
+
+            // 1. Procesar daño periódico (Quemadura / Veneno) al inicio del turno enemigo
+            let dotTotal = 0;
+            if (e.debuffs.burnTurns > 0) {
+                e.hp = Math.max(0, e.hp - e.debuffs.burnTurns > 0 ? e.debuffs.burnDmg : 0);
+                dotTotal += e.debuffs.burnDmg;
+                e.debuffs.burnTurns--;
+                addLog(`🔥 Las llamas queman a <strong>${e.name}</strong> por <span class="text-orange-400 font-bold">${e.debuffs.burnDmg} de daño</span>.`, 'info');
+            }
+            if (e.debuffs.poisonTurns > 0) {
+                e.hp = Math.max(0, e.hp - e.debuffs.poisonDmg);
+                dotTotal += e.debuffs.poisonDmg;
+                e.debuffs.poisonTurns--;
+                addLog(`☠️ El veneno corroe a <strong>${e.name}</strong> por <span class="text-emerald-400 font-bold">${e.debuffs.poisonDmg} de daño</span>.`, 'info');
+            }
+
+            if (dotTotal > 0) {
+                state.totalDamageDealt += dotTotal;
+                spawnFloatingText('enemy', `-${dotTotal}`, 'text-orange-400');
+                updateUI();
+                if (e.hp <= 0) {
+                    setTimeout(handleEnemyDefeated, 750);
+                    return;
+                }
+            }
+
+            // 2. Posibilidad de evasión si el jugador es Pícaro
+            const dodgeChance = p.classKey === 'rogue' ? 0.18 : 0.05;
+            if (Math.random() < dodgeChance) {
+                triggerAnim('enemy-avatar-box', 'animate-attack-left');
+                spawnFloatingText('player', '💨 ¡ESQUIVADO!', 'text-sky-300');
+                addLog(`💨 <strong>${e.name}</strong> intenta golpearte, ¡pero esquivas el ataque con agilidad!`, 'info');
+            } else {
+                // Calcular daño enemigo
+                const isSpecial = e.nextIntent === 'special';
+                const mult = isSpecial ? e.specialMult : 1.0;
+                const rawDmg = Math.max(5, Math.round((e.atk * mult) - (pStats.def * 0.55)));
+                const variance = 0.9 + Math.random() * 0.2;
+                let finalDmg = Math.round(rawDmg * variance);
+
+                if (p.defending) {
+                    finalDmg = Math.max(2, Math.round(finalDmg * 0.4));
+                }
+
+                p.hp = Math.max(0, p.hp - finalDmg);
+                playSfx(isSpecial ? 'crit' : 'hit');
+                triggerAnim('enemy-avatar-box', 'animate-attack-left');
+                triggerAnim('player-card', 'animate-shake');
+                spawnFloatingText('player', `-${finalDmg}`, 'text-red-500');
+
+                if (isSpecial) {
+                    addLog(`💥 <strong>${e.name}</strong> desata <strong class="text-red-400">${e.specialName}</strong> y te inflige <strong class="text-red-400">${finalDmg} de daño</strong>${p.defending ? ' (amortiguado por tu guardia)' : ''}!`, 'enemy');
+                } else {
+                    addLog(`⚔️ <strong>${e.name}</strong> te ataca causando <strong class="text-red-400">${finalDmg} de daño</strong>${p.defending ? ' (reducido por tu guardia)' : ''}.`, 'enemy');
+                }
+            }
+
+            // 3. Actualizar contadores de turno y buffs
+            if (p.buffs.warCryTurns > 0) {
+                p.buffs.warCryTurns--;
+                if (p.buffs.warCryTurns === 0) {
+                    addLog(`📯 El efecto de <strong>Grito de Guerra</strong> se ha desvanecido.`, 'info');
+                }
+            }
+
+            // Elegir intención para su próximo turno (35% probabilidad de ataque especial)
+            e.nextIntent = Math.random() < 0.35 ? 'special' : 'attack';
+
+            updateUI();
+
+            // Comprobar derrota del jugador
+            if (p.hp <= 0) {
+                setTimeout(handlePlayerDefeated, 800);
+                return;
+            }
+
+            // Devolver turno al jugador
+            state.turn++;
+            state.isPlayerTurn = true;
+            state.isBusy = false;
+            updateUI();
+        }
+
+        /**
+         * ============================================================================
+         * PROGRESIÓN: VICTORIA DE COMBATE, SUBIDA DE NIVEL Y FIN DE JUEGO
+         * ============================================================================
+         */
+        function handleEnemyDefeated() {
+            const p = state.player;
+            const e = state.enemy;
+            state.enemiesDefeated++;
+
+            playSfx('levelup');
+            addLog(`🏆 ¡Has derrotado a <strong class="text-amber-400">${e.name}</strong>! Obtienes <strong class="text-amber-300">+${e.xpReward} XP</strong>.`, 'system');
+
+            // Botín aleatorio entre oleadas
+            if (!e.isBoss && Math.random() < 0.65) {
+                if (Math.random() < 0.55) {
+                    p.potions.hp++;
+                    addLog(`🎒 Registras los restos y encuentras <strong>1 Poción de Vida</strong>.`, 'heal');
+                } else {
+                    p.potions.mp++;
+                    addLog(`🎒 Registras los restos y encuentras <strong>1 Éter de Maná</strong>.`, 'heal');
+                }
+            }
+
+            // Añadir experiencia
+            p.xp += e.xpReward;
+            updateUI();
+
+            const proceedNextStage = () => {
+                if (state.stageIndex + 1 >= ENEMIES.length) {
+                    // ¡Juego completado!
+                    showEndModal(true);
+                } else {
+                    // Descanso breve entre combates (+20% HP y MP)
+                    const restHp = Math.round(p.maxHp * 0.2);
+                    const restMp = Math.round(p.maxMp * 0.25);
+                    p.hp = Math.min(p.maxHp, p.hp + restHp);
+                    p.mp = Math.min(p.maxMp, p.mp + restMp);
+                    addLog(`⛺ Tomas un breve respiro antes de avanzar (+${restHp} HP, +${restMp} MP).`, 'heal');
+                    loadStage(state.stageIndex + 1);
+                }
+            };
+
+            // Comprobar subida de nivel
+            if (p.xp >= p.nextXp) {
+                openLevelUpModal(proceedNextStage);
+            } else {
+                setTimeout(proceedNextStage, 1200);
+            }
+        }
+
+        function openLevelUpModal(callback) {
+            const p = state.player;
+            p.xp -= p.nextXp;
+            p.level++;
+            p.nextXp = Math.round(p.nextXp * 1.45);
+
+            // Restaurar 50% de vida y maná al subir de nivel
+            p.hp = Math.min(p.maxHp, p.hp + Math.round(p.maxHp * 0.5));
+            p.mp = Math.min(p.maxMp, p.mp + Math.round(p.maxMp * 0.5));
+
+            state.pendingLevelUpCallback = callback;
+            document.getElementById('lvlup-new-lvl').textContent = p.level;
+            document.getElementById('modal-levelup').classList.remove('hidden');
+            updateUI();
+        }
+
+        function applyLevelUpChoice(choice) {
+            playSfx('click');
+            const p = state.player;
+
+            if (choice === 'vitality') {
+                p.maxHp += 30;
+                p.hp += 30;
+                p.baseDef += 3;
+                addLog(`🌟 Bendición elegida: <strong>Vigor del Titán</strong> (+30 HP Máx, +3 DEF).`, 'system');
+            } else if (choice === 'power') {
+                p.baseAtk += 6;
+                p.maxHp += 10;
+                p.hp += 10;
+                addLog(`🌟 Bendición elegida: <strong>Furia Devastadora</strong> (+6 ATQ, +10 HP Máx).`, 'system');
+            } else if (choice === 'arcana') {
+                p.maxMp += 25;
+                p.mp += 25;
+                p.baseAtk += 3;
+                p.baseSpd += 3;
+                addLog(`🌟 Bendición elegida: <strong>Mente Iluminada</strong> (+25 MP Máx, +3 ATQ, +3 VEL).`, 'system');
+            }
+
+            document.getElementById('modal-levelup').classList.add('hidden');
+            updateUI();
+
+            if (state.pendingLevelUpCallback) {
+                const cb = state.pendingLevelUpCallback;
+                state.pendingLevelUpCallback = null;
+                setTimeout(cb, 500);
+            }
+        }
+
+        function handlePlayerDefeated() {
+            playSfx('defeat');
+            addLog(`💀 Has caído en combate ante <strong>${state.enemy.name}</strong>...`, 'enemy');
+            showEndModal(false);
+        }
+
+        function showEndModal(victory) {
+            const modal = document.getElementById('modal-end');
+            const p = state.player;
+
+            document.getElementById('end-cancel-btn').classList.add('hidden');
+            document.getElementById('end-icon').textContent = victory ? '👑' : '💀';
+            document.getElementById('end-title').textContent = victory ? '¡LEYENDA DE VALDRIS!' : 'HAS CAÍDO EN LA OSCURIDAD';
+            document.getElementById('end-title').className = `font-fantasy text-2xl sm:text-3xl font-extrabold mb-2 ${victory ? 'text-amber-400' : 'text-red-500'}`;
+            document.getElementById('end-message').textContent = victory
+                ? 'Malakor, Señor del Abismo, yace derrotado a tus pies. La luz vuelve a brillar sobre las tierras malditas.'
+                : `Tu viaje terminó en ${state.enemy.stage} a manos de ${state.enemy.name}. Pero los héroes siempre pueden alzarse de nuevo.`;
+
+            document.getElementById('end-stats').innerHTML = `
+                <div class="flex justify-between"><span class="text-slate-400">Héroe:</span><span class="font-bold text-amber-300">${p.name} (Nivel ${p.level})</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Enemigos derrotados:</span><span class="font-bold text-slate-200">${state.enemiesDefeated} / ${ENEMIES.length}</span></div>
+                <div class="flex justify-between"><span class="text-slate-400">Daño total infligido:</span><span class="font-bold text-red-400">${state.totalDamageDealt}</span></div>
+            `;
+
+            modal.classList.remove('hidden');
+        }
+
+        function confirmReset() {
+            playSfx('click');
+            const modal = document.getElementById('modal-end');
+            document.getElementById('end-icon').textContent = '⚠️';
+            document.getElementById('end-title').textContent = '¿ABANDONAR PARTIDA?';
+            document.getElementById('end-title').className = 'font-fantasy text-2xl font-extrabold text-amber-400 mb-2';
+            document.getElementById('end-message').textContent = 'Perderás tu progreso actual y volverás a la selección de héroe.';
+            document.getElementById('end-stats').innerHTML = `<div class="text-center text-slate-400">Etapa actual: ${state.stageIndex + 1} de ${ENEMIES.length}</div>`;
+            document.getElementById('end-cancel-btn').classList.remove('hidden');
+            modal.classList.remove('hidden');
+        }
+
+        function closeEndModal() {
+            playSfx('click');
+            document.getElementById('modal-end').classList.add('hidden');
+        }
+
+        function resetToMenu() {
+            playSfx('click');
+            document.getElementById('modal-end').classList.add('hidden');
+            document.getElementById('modal-levelup').classList.add('hidden');
+            document.getElementById('screen-battle').classList.add('hidden');
+            document.getElementById('screen-battle').classList.remove('flex');
+            document.getElementById('btn-restart-top').classList.add('hidden');
+            document.getElementById('screen-select').classList.remove('hidden');
+        }
+    </script>
+</body>
+
+</html>
